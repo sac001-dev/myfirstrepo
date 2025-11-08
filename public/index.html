@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>ScratchCard Admin Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background:#f4f6f9; font-family: Inter, system-ui, Roboto, Arial; }
+    .card-stats { border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,0.04); }
+    .table-wrap { max-height:420px; overflow:auto; }
+    .mono { font-family: monospace; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark">
+  <div class="container-fluid">
+    <span class="navbar-brand mb-0 h1">ScratchCard Admin Dashboard</span>
+    <button id="refreshBtn" class="btn btn-outline-light btn-sm">Refresh</button>
+  </div>
+</nav>
+<main class="container my-4">
+  <div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="p-3 bg-white card-stats"><h5 id="statUsers">0</h5><small>Total Users</small></div></div>
+    <div class="col-md-4"><div class="p-3 bg-white card-stats"><h5 id="statUnused">0</h5><small>Unused ScratchCards</small></div></div>
+    <div class="col-md-4"><div class="p-3 bg-white card-stats"><h5 id="statTx">0</h5><small>Total Transactions</small></div></div>
+  </div>
+
+  <div class="d-flex gap-2 mb-4">
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createUserModal">Create User</button>
+    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#generateModal">Generate ScratchCards</button>
+  </div>
+
+  <div class="card mb-4"><div class="card-body">
+    <h5>Create Transaction</h5>
+    <select id="selUser" class="form-select mb-2"></select>
+    <select id="selCard" class="form-select mb-2"></select>
+    <input id="txAmount" class="form-control mb-2" type="number" placeholder="Amount">
+    <button id="btnCreateTx" class="btn btn-primary">Submit</button>
+  </div></div>
+
+  <div class="card mb-4"><div class="card-body">
+    <h5>Users</h5>
+    <table class="table table-sm table-hover"><thead><tr><th>Name</th><th>Email</th><th>Actions</th></tr></thead>
+      <tbody id="usersTableBody"></tbody>
+    </table>
+  </div></div>
+
+  <div class="card"><div class="card-body">
+    <h5>Transactions</h5>
+    <div class="table-wrap">
+      <table class="table table-sm table-hover">
+        <thead><tr><th>ID</th><th>Date</th><th>User</th><th>Card</th><th>Amt</th></tr></thead>
+        <tbody id="txTableBody"></tbody>
+      </table>
+    </div>
+  </div></div>
+</main>
+
+<!-- Modals (Create + Edit User & Generate Cards) -->
+<div class="modal fade" id="createUserModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form id="createUserForm" class="modal-body">
+    <input id="m_email" class="form-control mb-2" placeholder="Email" required>
+    <input id="m_first" class="form-control mb-2" placeholder="First Name" required>
+    <input id="m_last" class="form-control mb-2" placeholder="Last Name" required>
+    <button class="btn btn-primary w-100" type="submit">Create</button>
+  </form>
+</div></div></div>
+
+<div class="modal fade" id="editUserModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form id="editUserForm" class="modal-body">
+    <input type="hidden" id="edit_user_id">
+    <input id="edit_email" class="form-control mb-2" placeholder="Email" required>
+    <input id="edit_first" class="form-control mb-2" placeholder="First Name" required>
+    <input id="edit_last" class="form-control mb-2" placeholder="Last Name" required>
+    <button class="btn btn-warning w-100" type="submit">Save Changes</button>
+  </form>
+</div></div></div>
+
+<div class="modal fade" id="generateModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+  <form id="generateForm" class="modal-body">
+    <input id="m_count" class="form-control mb-2" type="number" value="5" min="1">
+    <button class="btn btn-success w-100" type="submit">Generate</button>
+  </form>
+</div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const base = '';
+async function load(){
+  const users = await (await fetch(base+'/users')).json();
+  const unused = await (await fetch(base+'/scratchcards/unused')).json();
+  const txs = await (await fetch(base+'/transactions')).json();
+
+  document.getElementById('statUsers').textContent = users.length;
+  document.getElementById('statUnused').textContent = unused.length;
+  document.getElementById('statTx').textContent = txs.length;
+
+  const selUser = document.getElementById('selUser'); selUser.innerHTML='';
+  const usersTbl = document.getElementById('usersTableBody'); usersTbl.innerHTML='';
+
+  users.forEach(u=>{
+    selUser.innerHTML += `<option value="${u.id}">${u.firstName} ${u.lastName}</option>`;
+    usersTbl.innerHTML += `<tr><td>${u.firstName} ${u.lastName}</td><td>${u.userEmail}</td><td>
+      <button class='btn btn-sm btn-warning' onclick="openEdit('${u.id}','${u.firstName}','${u.lastName}','${u.userEmail}')">Edit</button>
+      <button class='btn btn-sm btn-danger' onclick="delUser('${u.id}')">Delete</button>
+    </td></tr>`;
+  });
+
+  const selCard = document.getElementById('selCard'); selCard.innerHTML='';
+  unused.forEach(c=> selCard.innerHTML += `<option value="${c.id}">${c.id} (₹${c.discountAmount})</option>`);
+
+  const tbl = document.getElementById('txTableBody'); tbl.innerHTML='';
+  txs.forEach(t=> tbl.innerHTML += `<tr><td class='mono'>${t.id}</td><td>${new Date(t.dateOfTransaction).toLocaleString()}</td><td class='mono'>${t.userId}</td><td class='mono'>${t.scratchCardId}</td><td>₹${t.transactionAmount}</td></tr>`);
+}
+
+// create user
+createUserForm.onsubmit = async(e)=>{
+  e.preventDefault();
+  await fetch(base+'/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userEmail:m_email.value,firstName:m_first.value,lastName:m_last.value,isActive:true})});
+  bootstrap.Modal.getInstance(createUserModal).hide(); load();
+};
+
+// edit user
+function openEdit(id,f,l,e){ edit_user_id.value=id; edit_first.value=f; edit_last.value=l; edit_email.value=e; new bootstrap.Modal(editUserModal).show(); }
+editUserForm.onsubmit=async(e)=>{
+  e.preventDefault();
+  await fetch(base+'/users/'+edit_user_id.value,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({firstName:edit_first.value,lastName:edit_last.value,userEmail:edit_email.value})});
+  bootstrap.Modal.getInstance(editUserModal).hide(); load();
+};
+
+// delete user
+async function delUser(id){ if(confirm('Delete user?')){ await fetch(base+'/users/'+id,{method:'DELETE'}); load(); } }
+
+// generate scratchcards
+generateForm.onsubmit=async(e)=>{ e.preventDefault(); await fetch(base+'/scratchcards/generate?numberOfScratchCards='+m_count.value,{method:'POST'}); bootstrap.Modal.getInstance(generateModal).hide(); load(); };
+
+// create transaction
+btnCreateTx.onclick=async()=>{ await fetch(base+'/transactions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:selUser.value,scratchCardId:selCard.value,transactionAmount:txAmount.value})}); load(); };
+
+refreshBtn.onclick=load;
+load();
+</script>
+</body>
+</html>

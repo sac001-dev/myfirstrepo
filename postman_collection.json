@@ -1,0 +1,130 @@
+{
+  "info": {
+    "name": "ScratchCard API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Create User",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"userEmail\": \"john@example.com\", \"firstName\": \"John\", \"lastName\": \"Doe\", \"isActive\": true}"
+        },
+        "url": {
+          "raw": "http://localhost:8000/users",
+          "host": [
+            "http://localhost:8000"
+          ],
+          "path": [
+            "users"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Users",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/users",
+          "host": [
+            "http://localhost:8000"
+          ],
+          "path": [
+            "users"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Generate Scratchcards",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/scratchcards/generate?numberOfScratchCards=5",
+          "host": [
+            "http://localhost:8000"
+          ],
+          "path": [
+            "scratchcards",
+            "generate"
+          ],
+          "query": [
+            {
+              "key": "numberOfScratchCards",
+              "value": "5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Unused Scratchcards",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/scratchcards/unused",
+          "host": [
+            "http://localhost:8000"
+          ],
+          "path": [
+            "scratchcards",
+            "unused"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Add Transaction",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"userId\": \"<USER_ID>\", \"scratchCardId\": \"<SCRATCHCARD_ID>\", \"transactionAmount\": 250}"
+        },
+        "url": {
+          "raw": "http://localhost:8000/transactions",
+          "host": [
+            "http://localhost:8000"
+          ],
+          "path": [
+            "transactions"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Transactions",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8000/transactions",
+          "host": [
+            "http://localhost:8000"
+          ],
+          "path": [
+            "transactions"
+          ]
+        }
+      }
+    }
+  ]
+}
